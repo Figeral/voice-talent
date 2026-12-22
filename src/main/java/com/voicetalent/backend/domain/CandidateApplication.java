@@ -91,7 +91,7 @@ public class CandidateApplication {
   @Column(nullable = false)
   private Instant submittedAt;
 
-  @Column(nullable = false)
+  @Column(nullable = false, columnDefinition = "boolean default false")
   private boolean qualifiedRound2;
 
   private Instant round2QualifiedAt;
