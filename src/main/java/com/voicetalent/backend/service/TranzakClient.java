@@ -60,10 +60,14 @@ public class TranzakClient implements TranzakGateway {
     );
 
     Map<String, Object> response = postJson("/xp021/v1/request/create-mobile-wallet-charge", token, body);
-    Map<String, Object> data = extractData(response, "Impossible d'initier le paiement Mobile Money.");
+    Map<String, Object> data = extractData(
+        "/xp021/v1/request/create-mobile-wallet-charge",
+        response,
+        "Impossible d'initier le paiement Mobile Money.");
     Object requestId = data.get("requestId");
     if (requestId == null || String.valueOf(requestId).isBlank()) {
-      throw new ApiException(HttpStatus.BAD_GATEWAY, "Réponse Tranzak invalide (requestId manquant).");
+      log.error("Tranzak charge response missing requestId: {}", response);
+      throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Réponse Tranzak invalide (requestId manquant).");
     }
     return String.valueOf(requestId);
   }
@@ -81,6 +85,7 @@ public class TranzakClient implements TranzakGateway {
               .queryParam("requestId", requestId)
               .build())
           .header("Authorization", "Bearer " + token)
+          .header("X-App-ID", props.tranzak().appId().trim())
           .retrieve()
           .body(new ParameterizedTypeReference<>() {});
     } catch (Exception ex) {
@@ -112,14 +117,15 @@ public class TranzakClient implements TranzakGateway {
       }
 
       Map<String, Object> body = Map.of(
-          "appId", props.tranzak().appId(),
-          "appKey", props.tranzak().appKey()
+          "appId", props.tranzak().appId().trim(),
+          "appKey", props.tranzak().appKey().trim()
       );
       Map<String, Object> response = postJson("/auth/token", null, body);
-      Map<String, Object> data = extractData(response, "Échec d'authentification Tranzak.");
+      Map<String, Object> data = extractData("/auth/token", response, "Échec d'authentification Tranzak.");
       Object token = data.get("token");
       if (token == null || String.valueOf(token).isBlank()) {
-        throw new ApiException(HttpStatus.BAD_GATEWAY, "Jeton Tranzak manquant.");
+        log.error("Tranzak auth response missing token");
+        throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Jeton Tranzak manquant.");
       }
       long expiresInSec = data.get("expiresIn") instanceof Number n ? n.longValue() : 3600L;
       cachedToken = String.valueOf(token);
@@ -136,28 +142,33 @@ public class TranzakClient implements TranzakGateway {
           .uri(path)
           .contentType(MediaType.APPLICATION_JSON);
       if (bearerToken != null) {
-        spec = spec.header("Authorization", "Bearer " + bearerToken);
+        spec = spec
+            .header("Authorization", "Bearer " + bearerToken)
+            .header("X-App-ID", props.tranzak().appId().trim());
       }
       return spec.body(body).retrieve().body(new ParameterizedTypeReference<>() {});
     } catch (ApiException ex) {
       throw ex;
     } catch (Exception ex) {
       log.error("Tranzak API error on {}: {}", path, ex.getMessage());
-      throw new ApiException(HttpStatus.BAD_GATEWAY, "Service de paiement Mobile Money temporairement indisponible.");
+      throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Service de paiement Mobile Money temporairement indisponible.");
     }
   }
 
   @SuppressWarnings("unchecked")
-  private Map<String, Object> extractData(Map<String, Object> response, String fallbackError) {
+  private Map<String, Object> extractData(String path, Map<String, Object> response, String fallbackError) {
     if (response == null || !Boolean.TRUE.equals(response.get("success"))) {
+      Object errorCode = response != null ? response.get("errorCode") : null;
       String msg = response != null && response.get("errorMsg") != null
           ? String.valueOf(response.get("errorMsg"))
           : fallbackError;
-      throw new ApiException(HttpStatus.BAD_GATEWAY, msg);
+      log.error("Tranzak rejected {} (errorCode={}): {}", path, errorCode, msg);
+      throw new ApiException(HttpStatus.BAD_REQUEST, msg);
     }
     Object data = response.get("data");
     if (!(data instanceof Map<?, ?>)) {
-      throw new ApiException(HttpStatus.BAD_GATEWAY, fallbackError);
+      log.error("Tranzak {} returned non-map data: {}", path, response);
+      throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, fallbackError);
     }
     return (Map<String, Object>) data;
   }
