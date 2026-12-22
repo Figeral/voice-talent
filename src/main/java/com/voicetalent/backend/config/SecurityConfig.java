@@ -30,8 +30,10 @@ public class SecurityConfig {
         .authorizeHttpRequests(auth -> auth
             .requestMatchers(HttpMethod.GET, "/", "/index.html", "/favicon.ico",
                 "/api/time", "/actuator/health", "/api/storage/files/**",
+                "/api/candidates", "/api/candidates/**", "/api/votes/**",
                 "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-            .requestMatchers(HttpMethod.POST, "/api/registration/uploads", "/api/registration", "/api/registration/status").permitAll()
+            .requestMatchers(HttpMethod.POST, "/api/registration/uploads", "/api/registration",
+                "/api/registration/status", "/api/votes", "/api/payments/webhook/tranzak").permitAll()
             .requestMatchers(HttpMethod.PUT, "/api/storage/upload/**").permitAll()
             .requestMatchers("/api/admin/**").hasRole("ADMIN")
             .anyRequest().authenticated()

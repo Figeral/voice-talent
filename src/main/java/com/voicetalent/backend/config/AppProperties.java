@@ -12,7 +12,9 @@ public record AppProperties(
     Storage storage,
     Turnstile turnstile,
     Admin admin,
-    Mail mail
+    Mail mail,
+    Voting voting,
+    Tranzak tranzak
 ) {
   public record Registration(
       OffsetDateTime opensAt,
@@ -39,4 +41,21 @@ public record AppProperties(
   public record Admin(String username, String password) {}
 
   public record Mail(boolean enabled, String from) {}
+
+  public record Voting(
+      boolean enabled,
+      OffsetDateTime opensAt,
+      OffsetDateTime closesAt,
+      boolean enforceWindow,
+      int minVotes,
+      int unitPriceXaf,
+      int qualifyingCount
+  ) {}
+
+  public record Tranzak(
+      String baseUrl,
+      String appId,
+      String appKey,
+      String webhookAuthKey
+  ) {}
 }

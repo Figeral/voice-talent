@@ -12,12 +12,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.voicetalent.backend.repository.ApplicationCommentRepository;
+import com.voicetalent.backend.repository.ApplicationReviewRepository;
+import com.voicetalent.backend.repository.ApplicationStatusHistoryRepository;
+import com.voicetalent.backend.repository.CandidateApplicationRepository;
+import com.voicetalent.backend.repository.ConsentRecordRepository;
+import com.voicetalent.backend.repository.MediaUploadRepository;
+import com.voicetalent.backend.repository.VotePaymentRepository;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,6 +69,25 @@ class RegistrationFlowIntegrationTest {
 
   @Autowired
   ObjectMapper objectMapper;
+
+  @Autowired CandidateApplicationRepository appRepo;
+  @Autowired MediaUploadRepository uploadRepo;
+  @Autowired VotePaymentRepository voteRepo;
+  @Autowired ApplicationReviewRepository reviewRepo;
+  @Autowired ApplicationCommentRepository commentRepo;
+  @Autowired ApplicationStatusHistoryRepository historyRepo;
+  @Autowired ConsentRecordRepository consentRepo;
+
+  @BeforeEach
+  void cleanDb() {
+    voteRepo.deleteAll();
+    reviewRepo.deleteAll();
+    commentRepo.deleteAll();
+    historyRepo.deleteAll();
+    consentRepo.deleteAll();
+    appRepo.deleteAll();
+    uploadRepo.deleteAll();
+  }
 
   @Test
   void timeEndpointReturnsServerEpoch() throws Exception {

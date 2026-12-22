@@ -91,6 +91,11 @@ public class CandidateApplication {
   @Column(nullable = false)
   private Instant submittedAt;
 
+  @Column(nullable = false)
+  private boolean qualifiedRound2;
+
+  private Instant round2QualifiedAt;
+
   protected CandidateApplication() {}
 
   public CandidateApplication(
@@ -173,4 +178,8 @@ public class CandidateApplication {
   public RegistrationStatus getStatus() { return status; }
   public void setStatus(RegistrationStatus status) { this.status = status; }
   public Instant getSubmittedAt() { return submittedAt; }
+  public boolean isQualifiedRound2() { return qualifiedRound2; }
+  public void setQualifiedRound2(boolean qualifiedRound2) { this.qualifiedRound2 = qualifiedRound2; }
+  public Instant getRound2QualifiedAt() { return round2QualifiedAt; }
+  public void setRound2QualifiedAt(Instant round2QualifiedAt) { this.round2QualifiedAt = round2QualifiedAt; }
 }
